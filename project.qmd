@@ -37,6 +37,7 @@ library(tidyr)
 library(jsonlite)
 library(stringr)
 library(lubridate)
+library(gt)
 ```
 
 # Part 1: Staff YouTube Data
@@ -71,7 +72,7 @@ Each row of each data frame represents a certain video, playlist, or account tha
 #| ref.label: p1-b
 #| eval: false
 #| echo: true
-print(watches)
+gt(watches)
 ```
 
 ## C. Clean
@@ -101,8 +102,8 @@ search terms are written with + instead of spaces between words, and special cha
 #| eval: false
 #| echo: true
 
-print(watches)
-print(searches)
+gt(watches)
+gt(searches)
 ```
 
 ## D. Check the Times
@@ -114,20 +115,23 @@ print(searches)
 watches <- watches |>
    mutate(time = ymd_hms(time, tz = "UTC")) |>
    mutate(time = with_tz(time, tzone = "America/Los_Angeles"))
+
+watches_table <- watches |>
+  select(song, time)
 ```
 
-this was recorded in UTC, or coordinated universal time. Youtube records when the actual video was opened, not the page or the ad.
+
 ## D. Check the Times: Code {.scrollable}
 
+This was recorded in UTC, or coordinated universal time. Youtube records when the actual video was opened, not the page or the ad.
 ```{r}
 #| ref.label: p1-d
 #| eval: false
 #| echo: true
 
-watches_plot <- watches |>
-  select(song, time) |>
-  gt()
+gt(watches_table)
 ```
+
 
 ## E. Join
 
@@ -149,6 +153,7 @@ subscriptions <- subscriptions |>
 ```
 
 there was never a video of 3Blue1Brown that was played, but it was subscribed to.
+
 ## E. Join: Code {.scrollable}
 
 ```{r}
@@ -156,9 +161,9 @@ there was never a video of 3Blue1Brown that was played, but it was subscribed to
 #| eval: false
 #| echo: true
 
-print(saved_nowatch)
-print(watched_nosave)
-print(subscriptions)
+gt(saved_nowatch)
+gt(watched_nosave)
+gt(subscriptions)
 ```
 
 ## F. Compare to the Record
@@ -169,6 +174,9 @@ I was surprised to see that the video that started playing the preview was inclu
 
 ## A. Take Inventory
 
+The files that I received from doordash are both csv files, and there are only two of them. The most important file holds all my order data, as in what i ordered, how much it cost, the name of the restaurant when it was ordered, when it was delivered, and where it was delivered to.
+
+Events has 193 rows, which represents each individual item i have ever ordered on doordash. there are 9 columns, and i intend to use store_name (where it was ordered from), unit price (price of the individual item), created at (when the order was placed), delivered at (when the order was marked delivered by the driver), and delivery address (where it was delivered to).
 ```{r}
 #| label: p2-a
 #| echo: false
@@ -180,9 +188,6 @@ events <- read.csv("/Users/finlayjennings/Desktop/Stat 133/project_3/doordash_da
 
 ```
 
-the files that I received from doordash are both csv files, and there are only two of them. The most important file holds all my order data, as in what i ordered, how much it cost, the name of the restaurant when it was ordered, when it was delivered, and where it was delivered to.
-
-events has 193 rows, which represents each individual item i have ever ordered on doordash. there are 9 columns, and i intend to use store_name (where it was ordered from), unit price (price of the individual item), created at (when the order was placed), delivered at (when the order was marked delivered by the driver), and delivery address (where it was delivered to).
 ## A. Take Inventory: Code {.scrollable}
 
 ```{r}
@@ -190,13 +195,14 @@ events has 193 rows, which represents each individual item i have ever ordered o
 #| eval: false
 #| echo: true
 
-file_counts
-head(events, 10)
+gt(file_counts)
+gt(head(events, 10))
 
 ```
 
 ## B. When Did It Happen?
 
+I chose to do with_tz becuase it converts the date and time from UTC into the local ime of the event. In my case, my event occured in california, so it printed PDT. The event lasted 38 minutes and 22 seconds (the length it took for my food to get delivered). The event I chose was my friend group's last group dinner before we all left for our freshman year of college. 
 ```{r}
 #| label: p2-b
 #| echo: false
@@ -216,7 +222,6 @@ hour(events$CREATED_AT)
 
 ```
 
-I chose to do with_tz becuase it converts the date and time from UTC into the local ime of the event. In my case, my event occured in california, so it printed PDT. The event lasted 38 minutes and 22 seconds (the length it took for my food to get delivered). The event I chose was my friend group's last group dinner before we all left for our freshman year of college. 
 ## B. When Did It Happen?: Code {.scrollable}
 
 ```{r}
@@ -283,14 +288,14 @@ class_events <- events_joined |>
 
 ## D. Was I in Class?: Code {.scrollable}
 
+I never ordered doordash while i was in class this semes†er, so there are no entries.
 ```{r}
 #| ref.label: p2-d
 #| eval: false
 #| echo: true
-class_events
+gt(class_events)
 ```
 
-I never ordered doordash while i was in class this semes†er.
 ## E. Your Question
 
 ```{r}
