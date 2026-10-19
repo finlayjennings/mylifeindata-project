@@ -210,8 +210,6 @@ I chose to do with_tz becuase it converts the date and time from UTC into the lo
 #| echo: false
 
 events <- events |>
-   mutate(CREATED_AT = ymd_hms(CREATED_AT), CREATED_AT = floor_date(CREATED_AT, unit = "second")) |>
-   mutate(DELIVERY_TIME = ymd_hms(DELIVERY_TIME), DELIVERY_TIME = floor_date(DELIVERY_TIME, unit = "second")) |>
    mutate(time = ymd_hms(CREATED_AT)) |>
    with_tz(timetzone = "America/Los_Angeles") |>
    mutate(time = format(time, "%Y-%m-%d %H:%M:%S"))
@@ -265,7 +263,7 @@ popular_store_event <- head(events_store, 10)
 ggplot(head(events_store, 10),
        aes(x = reorder(STORE_NAME, popular_store), y = popular_store)) +
   geom_col() +
-  coord_flip() +
+  coord_flip()
   labs(title = "top 10 delivery store", x = "stores", y = "count")
 
 ```
@@ -309,8 +307,7 @@ gt(class_events)
 orders_by_day <- events |>
   mutate(day = wday(time, label = TRUE, abbr = FALSE, week_start = 1)) |>
   group_by(day) |>
-  summarize(total_orders = n()) |>
-  complete(day, fill = list(total_orders = 0))
+  summarize(total_orders = n()) 
 ```
 
 ## E. Your Question: Code {.scrollable}
