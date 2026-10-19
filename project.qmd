@@ -1,6 +1,6 @@
 ---
 title: Your Life in Data
-author: Your Name Here
+author: Finlay Jennings
 format: revealjs
 ---
 
@@ -30,22 +30,40 @@ Code slides are marked {.scrollable} so long code still fits. For data frame out
 ```{r}
 #| label: setup
 #| include: false
-# Load the packages you use here.
+library(dplyr)
+library(ggplot2)
+library(readr)
+library(tidyr)
+library(jsonlite)
+library(stringr)
+library(lubridate)
 ```
 
 # Part 1: Staff YouTube Data
 
 ## A. Predict
 
-[Your predictions here.]
+The watch history will include Texas Sun, then Tu si sabes quererme, Sinnerman, and finally Texas Sun again. There will be four items in the search history. The four videos in the stat 133 playlist should include the Rosling video, Texas Sun, Tú sí sabes quererme, and the Central Limit Theorem video. The two accounts in the subscriptions should be 3blue1brown and Khruangbin.
 
 ## B. Import
 
 ```{r}
 #| label: p1-b
 #| echo: false
-# Your code here.
+list.files("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3-finlay/data-staff", recursive = TRUE)
+
+watches <- fromJSON("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3-finlay/data-staff/YouTube and YouTube Music/history/watch-history.json", flatten = FALSE)
+
+searches <- fromJSON("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3-finlay/data-staff/YouTube and YouTube Music/history/search-history.json", flatten = FALSE)
+
+playlists <- read_csv("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3-finlay/data-staff/YouTube and YouTube Music/playlists/playlists.csv")
+
+stat133 <- read_csv("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3-finlay/data-staff/YouTube and YouTube Music/playlists/stat133-videos.csv")
+
+subscriptions <- read_csv("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3-finlay/data-staff/YouTube and YouTube Music/subscriptions/subscriptions.csv")
 ```
+
+Each row of each data frame represents a certain video, playlist, or account that was interacted with. Some of the data in watches are shown as lists, rather than simple vectors because they include subtitles with another link. Watch history is most likely stored as a json file and not a csv because the json can more properly store this type of data (videos) where some have more attributes than others, and some have subsections, which would be difficult to put in a simple table.
 
 ## B. Import: Code {.scrollable}
 
@@ -53,6 +71,7 @@ Code slides are marked {.scrollable} so long code still fits. For data frame out
 #| ref.label: p1-b
 #| eval: false
 #| echo: true
+print(watches)
 ```
 
 ## C. Clean
@@ -60,15 +79,30 @@ Code slides are marked {.scrollable} so long code still fits. For data frame out
 ```{r}
 #| label: p1-c
 #| echo: false
-# Your code here.
+watches <- watches |>
+  unnest(subtitles, keep_empty = TRUE) |>
+  rename(channel = name) |>
+  mutate(title = str_remove(title, "^Watched ")) |>
+  mutate(video_id = str_extract(titleUrl, "(?<=v=)[^&]+")) |>
+  separate(title, into = c("artist", "song"), sep = " - ", extra = "merge")
+
+searches <- searches |>
+   mutate(title = str_remove(title, "^Searched for ")) |>
+   mutate(terms = str_extract(titleUrl, "(?<=search_query=).*"))
+   
+
 ```
 
+search terms are written with + instead of spaces between words, and special characters (like ones with accents) are not printed. also, all of the regular characters are lowercase. URLs cannot contain certain characters, so they have placeholders to take the place without giving up the meaning of the characters.
 ## C. Clean: Code {.scrollable}
 
 ```{r}
 #| ref.label: p1-c
 #| eval: false
 #| echo: true
+
+print(watches)
+print(searches)
 ```
 
 ## D. Check the Times
@@ -76,15 +110,23 @@ Code slides are marked {.scrollable} so long code still fits. For data frame out
 ```{r}
 #| label: p1-d
 #| echo: false
-# Your code here.
+
+watches <- watches |>
+   mutate(time = ymd_hms(time, tz = "UTC")) |>
+   mutate(time = with_tz(time, tzone = "America/Los_Angeles"))
 ```
 
+this was recorded in UTC, or coordinated universal time. Youtube records when the actual video was opened, not the page or the ad.
 ## D. Check the Times: Code {.scrollable}
 
 ```{r}
 #| ref.label: p1-d
 #| eval: false
 #| echo: true
+
+watches_plot <- watches |>
+  select(song, time) |>
+  gt()
 ```
 
 ## E. Join
@@ -92,20 +134,36 @@ Code slides are marked {.scrollable} so long code still fits. For data frame out
 ```{r}
 #| label: p1-e
 #| echo: false
-# Your code here.
+
+stat133 <- stat133 |>
+   rename(video_id = `Video ID`)
+
+saved_nowatch <- anti_join(stat133, watches, by = "video_id")
+watched_nosave <- anti_join(watches, stat133, by = "video_id")
+
+
+subscriptions <- subscriptions |>
+  rename(channel = `Channel Title`) |>
+  inner_join(watches, by = "channel")
+
 ```
 
+there was never a video of 3Blue1Brown that was played, but it was subscribed to.
 ## E. Join: Code {.scrollable}
 
 ```{r}
 #| ref.label: p1-e
 #| eval: false
 #| echo: true
+
+print(saved_nowatch)
+print(watched_nosave)
+print(subscriptions)
 ```
 
 ## F. Compare to the Record
 
-[Your list of actions that left no trace here.]
+I was surprised to see that the video that started playing the preview was included in the search history, and that texas sun did not appear twice. Youtube's "watch history" is actually a table of each video watched and all the information about the video, such as the time it was watched, the url, the author, and the title. for part two, it is helpful to know what they actually gather.
 
 # Part 2: Your App, Your Data
 
@@ -114,15 +172,27 @@ Code slides are marked {.scrollable} so long code still fits. For data frame out
 ```{r}
 #| label: p2-a
 #| echo: false
-# Your code here.
+
+files <- list.files("/Users/finlayjennings/Desktop/Stat 133/project_3/doordash_data_archive", recursive = TRUE)
+file_counts <- tibble(file = files)
+
+events <- read.csv("/Users/finlayjennings/Desktop/Stat 133/project_3/doordash_data_archive/consumer_order_details.csv")
+
 ```
 
+the files that I received from doordash are both csv files, and there are only two of them. The most important file holds all my order data, as in what i ordered, how much it cost, the name of the restaurant when it was ordered, when it was delivered, and where it was delivered to.
+
+events has 193 rows, which represents each individual item i have ever ordered on doordash. there are 9 columns, and i intend to use store_name (where it was ordered from), unit price (price of the individual item), created at (when the order was placed), delivered at (when the order was marked delivered by the driver), and delivery address (where it was delivered to).
 ## A. Take Inventory: Code {.scrollable}
 
 ```{r}
 #| ref.label: p2-a
 #| eval: false
 #| echo: true
+
+file_counts
+head(events, 10)
+
 ```
 
 ## B. When Did It Happen?
@@ -130,23 +200,50 @@ Code slides are marked {.scrollable} so long code still fits. For data frame out
 ```{r}
 #| label: p2-b
 #| echo: false
-# Your code here.
+
+events <- events |>
+   mutate(CREATED_AT = ymd_hms(CREATED_AT), CREATED_AT = floor_date(CREATED_AT, unit = "second")) |>
+   mutate(DELIVERY_TIME = ymd_hms(DELIVERY_TIME), DELIVERY_TIME = floor_date(DELIVERY_TIME, unit = "second")) |>
+   mutate(time = ymd_hms(CREATED_AT)) |>
+   with_tz(timetzone = "America/Los_Angeles") |>
+   mutate(time = format(time, "%Y-%m-%d %H:%M:%S"))
+
+memorable_event <- events$CREATED_AT[43]
+memorable_event <- with_tz(memorable_event)
+
+wday(events$CREATED_AT)
+hour(events$CREATED_AT)
+
 ```
 
+I chose to do with_tz becuase it converts the date and time from UTC into the local ime of the event. In my case, my event occured in california, so it printed PDT. The event lasted 38 minutes and 22 seconds (the length it took for my food to get delivered). The event I chose was my friend group's last group dinner before we all left for our freshman year of college. 
 ## B. When Did It Happen?: Code {.scrollable}
 
 ```{r}
 #| ref.label: p2-b
 #| eval: false
 #| echo: true
+
+events |>
+  count(day = wday(time, label = TRUE), hour = hour(time)) |>
+  ggplot(aes(x = hour, y = day, fill = n)) +
+  geom_tile()
 ```
 
+This heatmap shows that I order doordash more often on the weekends (friday, saturday, sunday), and also more later in the evening and almost never before 11 am. my activity takes a dip in the middle of the week. There are also some outliars, where I ordered food very late.
 ## C. What Did You Do?
 
 ```{r}
 #| label: p2-c
 #| echo: false
-# Your code here.
+
+events_store <- events|>
+   group_by(STORE_NAME) |>
+   summarize(popular_store = n()) |>
+   arrange(desc(popular_store))
+
+popular_store_event <- head(events_store, 10)
+
 ```
 
 ## C. What Did You Do?: Code {.scrollable}
@@ -155,6 +252,13 @@ Code slides are marked {.scrollable} so long code still fits. For data frame out
 #| ref.label: p2-c
 #| eval: false
 #| echo: true
+
+ggplot(head(events_store, 10),
+       aes(x = reorder(STORE_NAME, popular_store), y = popular_store)) +
+  geom_col() +
+  coord_flip() +
+  labs(title = "top 10 delivery store", x = "stores", y = "count")
+
 ```
 
 ## D. Was I in Class?
@@ -162,7 +266,19 @@ Code slides are marked {.scrollable} so long code still fits. For data frame out
 ```{r}
 #| label: p2-d
 #| echo: false
-# Your code here.
+
+schedule <- tibble(day = c("Mon", "Mon", "Mon", "Mon", "Tue", "Wed", "Wed", "Wed", "Fri", "Fri"),
+   course = c("Stat 133", "Stat 135", "Stat 133", "Polecon 198", "Stat 135", "Stat 133", "Stat 135", "Polecon 198", "Stat 133", "Stat 135"),start = c(8.5, 11, 2, 5, 2, 8.5, 11, 5, 8.5, 11),
+   end = c(9.5, 12, 4, 6, 4, 9.5, 12, 6, 9.5, 12))
+
+events <- events |>
+  mutate(day = wday(time, label = TRUE), clock = hour(time) + minute(time) / 60, event_id = row_number())
+
+events_joined <- events |>
+  left_join(schedule, by = "day")
+
+class_events <- events_joined |>
+  filter(clock >= start, clock <= end, as.Date(time) >= as.Date("2026-08-26"), as.Date(time) <= as.Date("2026-12-11"))
 ```
 
 ## D. Was I in Class?: Code {.scrollable}
@@ -171,24 +287,38 @@ Code slides are marked {.scrollable} so long code still fits. For data frame out
 #| ref.label: p2-d
 #| eval: false
 #| echo: true
+class_events
 ```
 
+I never ordered doordash while i was in class this semes†er.
 ## E. Your Question
 
 ```{r}
 #| label: p2-e
 #| echo: false
-# Your code here.
+
+orders_by_day <- events |>
+  mutate(day = wday(time, label = TRUE, abbr = FALSE, week_start = 1)) |>
+  group_by(day) |>
+  summarize(total_orders = n()) |>
+  complete(day, fill = list(total_orders = 0))
 ```
 
+Which days of the week do I doordash the most?
 ## E. Your Question: Code {.scrollable}
+
+**Question:** Which days of the week do I order DoorDash the most?
 
 ```{r}
 #| ref.label: p2-e
 #| eval: false
 #| echo: true
+
+ggplot(orders_by_day, aes(x = day, y = total_orders)) +
+  geom_col() +
+  labs(title = "Which Days Do DoorDash the Most?", x = "Weekday", y = "Number of Orders")
 ```
 
 ## F. What Do They Know?
 
-[Your answer here.]
+There is a trend of higher order volume on the weekend (friday, saturday, sunday) but also a spike on wednesdays. the lowes† points are monday, tuesday, and thursday close behind. The one day I order the mostb Doodash is clearly saturday with friday closely following. The company would be able to find out where I live, my schedule (loosely) when to send me notifications/deals when I would usually order food, and what stores I frequently eat from.
