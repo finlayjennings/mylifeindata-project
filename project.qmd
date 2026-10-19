@@ -48,6 +48,8 @@ The watch history will include Texas Sun, then Tu si sabes quererme, Sinnerman, 
 
 ## B. Import
 
+Each row of each data frame represents a certain video, playlist, or account that was interacted with. Some of the data in watches are shown as lists, rather than simple vectors because they include subtitles with another link. Watch history is most likely stored as a json file and not a csv because the json can more properly store this type of data (videos) where some have more attributes than others, and some have subsections, which would be difficult to put in a simple table.
+
 ```{r}
 #| label: p1-b
 #| echo: false
@@ -64,15 +66,15 @@ stat133 <- read_csv("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3-f
 subscriptions <- read_csv("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3-finlay/data-staff/YouTube and YouTube Music/subscriptions/subscriptions.csv")
 ```
 
-Each row of each data frame represents a certain video, playlist, or account that was interacted with. Some of the data in watches are shown as lists, rather than simple vectors because they include subtitles with another link. Watch history is most likely stored as a json file and not a csv because the json can more properly store this type of data (videos) where some have more attributes than others, and some have subsections, which would be difficult to put in a simple table.
-
 ## B. Import: Code {.scrollable}
 
 ```{r}
 #| ref.label: p1-b
 #| eval: false
 #| echo: true
-gt(watches)
+
+gt(head(watches, 10))
+
 ```
 
 ## C. Clean
@@ -224,6 +226,7 @@ hour(events$CREATED_AT)
 
 ## B. When Did It Happen?: Code {.scrollable}
 
+This heatmap shows that I order doordash more often on the weekends (friday, saturday, sunday), and also more later in the evening and almost never before 11 am. my activity takes a dip in the middle of the week. There are also some outliars, where I ordered food very late. 4 of the items did not parse on the weekday list because the order was canceled and was therefore NA for the delivery time.
 ```{r}
 #| ref.label: p2-b
 #| eval: false
@@ -235,7 +238,8 @@ events |>
   geom_tile()
 ```
 
-This heatmap shows that I order doordash more often on the weekends (friday, saturday, sunday), and also more later in the evening and almost never before 11 am. my activity takes a dip in the middle of the week. There are also some outliars, where I ordered food very late.
+
+
 ## C. What Did You Do?
 
 ```{r}
@@ -288,7 +292,7 @@ class_events <- events_joined |>
 
 ## D. Was I in Class?: Code {.scrollable}
 
-I never ordered doordash while i was in class this semes†er, so there are no entries.
+I never ordered doordash while i was in class this semester, so there are no entries.
 ```{r}
 #| ref.label: p2-d
 #| eval: false
@@ -309,7 +313,6 @@ orders_by_day <- events |>
   complete(day, fill = list(total_orders = 0))
 ```
 
-Which days of the week do I doordash the most?
 ## E. Your Question: Code {.scrollable}
 
 **Question:** Which days of the week do I order DoorDash the most?
