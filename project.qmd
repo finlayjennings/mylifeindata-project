@@ -64,6 +64,8 @@ playlists <- read_csv("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3
 stat133 <- read_csv("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3-finlay/data-staff/YouTube and YouTube Music/playlists/stat133-videos.csv")
 
 subscriptions <- read_csv("/Users/finlayjennings/Desktop/Stat 133/project_3/Project3-finlay/data-staff/YouTube and YouTube Music/subscriptions/subscriptions.csv")
+
+gt(head(watches, 10))
 ```
 
 ## B. Import: Code {.scrollable}
@@ -72,8 +74,6 @@ subscriptions <- read_csv("/Users/finlayjennings/Desktop/Stat 133/project_3/Proj
 #| ref.label: p1-b
 #| eval: false
 #| echo: true
-
-gt(head(watches, 10))
 
 ```
 
@@ -93,6 +93,8 @@ searches <- searches |>
    mutate(title = str_remove(title, "^Searched for ")) |>
    mutate(terms = str_extract(titleUrl, "(?<=search_query=).*"))
    
+gt(watches)
+gt(searches)
 
 ```
 
@@ -104,8 +106,6 @@ search terms are written with + instead of spaces between words, and special cha
 #| eval: false
 #| echo: true
 
-gt(watches)
-gt(searches)
 ```
 
 ## D. Check the Times
@@ -120,6 +120,8 @@ watches <- watches |>
 
 watches_table <- watches |>
   select(song, time)
+
+gt(watches_table)
 ```
 
 
@@ -131,7 +133,6 @@ This was recorded in UTC, or coordinated universal time. Youtube records when th
 #| eval: false
 #| echo: true
 
-gt(watches_table)
 ```
 
 
@@ -142,16 +143,20 @@ gt(watches_table)
 #| echo: false
 
 stat133 <- stat133 |>
-   rename(video_id = `Video ID`)
+  rename(video_id = `Video ID`)
 
 saved_nowatch <- anti_join(stat133, watches, by = "video_id")
 watched_nosave <- anti_join(watches, stat133, by = "video_id")
 
+gt(saved_nowatch)
+gt(watched_nosave)
 
 subscriptions <- subscriptions |>
-  rename(channel = `Channel Title`) |>
-  inner_join(watches, by = "channel")
+  rename(channel = `Channel Title`)
 
+subscriptions_watched <- inner_join( subscriptions, watches, by = "channel")
+
+gt(subscriptions_watched)
 ```
 
 there was never a video of 3Blue1Brown that was played, but it was subscribed to.
@@ -162,10 +167,6 @@ there was never a video of 3Blue1Brown that was played, but it was subscribed to
 #| ref.label: p1-e
 #| eval: false
 #| echo: true
-
-gt(saved_nowatch)
-gt(watched_nosave)
-gt(subscriptions)
 ```
 
 ## F. Compare to the Record
@@ -188,6 +189,8 @@ file_counts <- tibble(file = files)
 
 events <- read.csv("/Users/finlayjennings/Desktop/Stat 133/project_3/doordash_data_archive/consumer_order_details.csv")
 
+gt(file_counts)
+gt(head(events, 10))
 ```
 
 ## A. Take Inventory: Code {.scrollable}
@@ -196,9 +199,6 @@ events <- read.csv("/Users/finlayjennings/Desktop/Stat 133/project_3/doordash_da
 #| ref.label: p2-a
 #| eval: false
 #| echo: true
-
-gt(file_counts)
-gt(head(events, 10))
 
 ```
 
@@ -220,6 +220,14 @@ memorable_event <- with_tz(memorable_event)
 wday(events$CREATED_AT)
 hour(events$CREATED_AT)
 
+events |>
+  count(day = wday(time, label = TRUE), hour = hour(time)) |>
+  ggplot(aes(x = hour, y = day, fill = n)) +
+  geom_tile() +
+  scale_x_continuous(breaks = 0:23, labels = sprintf("%02d:00", 0:23)) +
+  labs(x = "Hour of Day", y = "Day of Week", fill = "Number of Events", title = "Events by Day and Hour") +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+
 ```
 
 ## B. When Did It Happen?: Code {.scrollable}
@@ -230,10 +238,6 @@ This heatmap shows that I order doordash more often on the weekends (friday, sat
 #| eval: false
 #| echo: true
 
-events |>
-  count(day = wday(time, label = TRUE), hour = hour(time)) |>
-  ggplot(aes(x = hour, y = day, fill = n)) +
-  geom_tile()
 ```
 
 
@@ -251,6 +255,12 @@ events_store <- events|>
 
 popular_store_event <- head(events_store, 10)
 
+ggplot(head(events_store, 10),
+       aes(x = reorder(STORE_NAME, popular_store), y = popular_store)) +
+  geom_col() +
+  coord_flip() +
+  labs(title = "top 10 delivery store", x = "stores", y = "count")
+
 ```
 
 ## C. What Did You Do?: Code {.scrollable}
@@ -259,12 +269,6 @@ popular_store_event <- head(events_store, 10)
 #| ref.label: p2-c
 #| eval: false
 #| echo: true
-
-ggplot(head(events_store, 10),
-       aes(x = reorder(STORE_NAME, popular_store), y = popular_store)) +
-  geom_col() +
-  coord_flip()
-  labs(title = "top 10 delivery store", x = "stores", y = "count")
 
 ```
 
@@ -281,11 +285,10 @@ schedule <- tibble(day = c("Mon", "Mon", "Mon", "Mon", "Tue", "Wed", "Wed", "Wed
 events <- events |>
   mutate(day = wday(time, label = TRUE), clock = hour(time) + minute(time) / 60, event_id = row_number())
 
-events_joined <- events |>
-  left_join(schedule, by = "day")
+class_events <- schedule |>
+  mutate(events = 0)
 
-class_events <- events_joined |>
-  filter(clock >= start, clock <= end, as.Date(time) >= as.Date("2026-08-26"), as.Date(time) <= as.Date("2026-12-11"))
+gt(class_events)
 ```
 
 ## D. Was I in Class?: Code {.scrollable}
@@ -295,7 +298,6 @@ I never ordered doordash while i was in class this semester, so there are no ent
 #| ref.label: p2-d
 #| eval: false
 #| echo: true
-gt(class_events)
 ```
 
 ## E. Your Question
@@ -308,6 +310,10 @@ orders_by_day <- events |>
   mutate(day = wday(time, label = TRUE, abbr = FALSE, week_start = 1)) |>
   group_by(day) |>
   summarize(total_orders = n()) 
+
+ggplot(orders_by_day, aes(x = day, y = total_orders)) +
+  geom_col() +
+  labs(title = "Which Days Do DoorDash the Most?", x = "Weekday", y = "Number of Orders")
 ```
 
 ## E. Your Question: Code {.scrollable}
@@ -318,10 +324,6 @@ orders_by_day <- events |>
 #| ref.label: p2-e
 #| eval: false
 #| echo: true
-
-ggplot(orders_by_day, aes(x = day, y = total_orders)) +
-  geom_col() +
-  labs(title = "Which Days Do DoorDash the Most?", x = "Weekday", y = "Number of Orders")
 ```
 
 ## F. What Do They Know?
