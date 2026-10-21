@@ -225,7 +225,7 @@ events |>
   ggplot(aes(x = hour, y = day, fill = n)) +
   geom_tile() +
   scale_x_continuous(breaks = 0:23, labels = sprintf("%02d:00", 0:23)) +
-  labs(x = "Hour of Day", y = "Day of Week", fill = "Number of Events", title = "Events by Day and Hour") +
+  labs(x = "Hour", y = "Day of Week", fill = "Number of Events", title = "Doordash Ordering Pattern") +
   theme(axis.text.x = element_text(angle = 90, hjust = 1))
 
 ```
